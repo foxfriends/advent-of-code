@@ -1,0 +1,53 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readline
+import "trilogy:string" as str
+import "trilogy:iterator" as it
+import "trilogy:array" as array
+import "trilogy:parsec" use parse, apply, integer, many, char_of, char, choice, sep_by, word
+
+proc json_property!() {
+  apply json_string
+  apply <| char ':'
+  return apply json_value
+}
+
+proc json_object!() {
+  apply <| char '{'
+  let values = apply <| sep_by (char ',') json_property
+  apply <| char '}'
+  if is "red" in values {
+    return 0
+  }
+  return it::sum
+    <| it::filter (fn v. typeof v == 'number)
+    <| it::from values
+}
+
+proc json_string!() {
+  apply <| char '"'
+  let val = apply <| word
+  apply <| char '"'
+  return val
+}
+
+proc json_array!() {
+  apply <| char '['
+  let value = it::sum
+    <| it::filter (fn v. typeof v == 'number)
+    <| it::from
+    <| apply
+    <| sep_by (char ',') json_value
+  apply <| char ']'
+  return value
+}
+
+proc json_value!() {
+  return apply <| choice [integer, json_string, json_array, json_object]
+}
+
+proc main!() {
+  readline!()
+    |> str::chomp
+    |> parse json_object
+    |> dbg
+}

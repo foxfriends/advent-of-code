@@ -1,0 +1,19 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readline
+import "trilogy:string" as str
+import "trilogy:iterator" as it
+import "trilogy:parsec" use parse, apply, integer, sep_end_by, many, char_of
+
+proc numbers!() {
+  apply <| many <| char_of "[]{},:\"abcdefghijklmnopqrstuvwxyz"
+  apply <| sep_end_by (many <| char_of "[]{},:\"abcdefghijklmnopqrstuvwxyz") integer
+}
+
+proc main!() {
+  readline!()
+    |> str::chomp
+    |> parse numbers
+    |> it::from
+    |> it::sum
+    |> dbg
+}
