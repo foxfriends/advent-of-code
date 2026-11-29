@@ -1,0 +1,59 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:iterator" as it
+import "trilogy:record" as record
+import "trilogy:array" as array
+import "trilogy:tuple" use left, right, map_right
+import "trilogy:compare" use max
+import "trilogy:parsec" use parse, apply, word, integer, string, choice
+
+func permute [] = do() { yield 'next([]) }
+func permute [x] = do() { yield 'next([x]) }
+func permute arr = it::from arr
+  |> it::flat_map (fn first. arr
+    |> array::filter ((!=) first)
+    |> permute
+    |> it::map (array::prepend first)
+  )
+
+proc happiness!() {
+  let person = apply word
+  apply <| string " would "
+  let op = match apply <| choice [string "lose", string "gain"] {
+    case "gain" then fn x. x
+    case "lose" then fn x. -x
+  }
+  apply <| string " "
+  let amt = apply integer
+  apply <| string " happiness units by sitting next to "
+  let neighbour = apply word
+  apply <| string ".\n"
+  return person : neighbour : op amt
+}
+
+func score scores [a, b, ..rest] = scores.a.b + score scores [b, ..rest]
+func score _ _ = 0
+
+proc main!() {
+  let individual = readlines
+    |> it::map (parse happiness)
+    |> record::group_by left
+    |> it::from
+    |> it::map (map_right <| it::from >> it::map right >> record::collect)
+    |> record::collect
+  let paired = it::from individual
+    |> it::map (
+      fn self:neighbours.
+        self : (it::from neighbours
+          |> it::map (fn neighbour:h. neighbour:h + individual.neighbour.self)
+          |> record::collect)
+    )
+    |> record::collect
+  let [extra, ..names] = it::from individual
+    |> it::map left
+    |> array::collect
+  permute names
+    |> it::map (fn perm. score paired [extra, ..perm, extra])
+    |> it::fold max 0
+    |> dbg
+}
