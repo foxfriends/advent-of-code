@@ -1,0 +1,46 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:iterator" as it
+import "trilogy:array" as array
+import "trilogy:compare" use max, min
+import "trilogy:parsec" use parse, apply, word, integer, string
+
+proc reindeer!() {
+  apply word
+  apply <| string " can fly "
+  let dist = apply integer
+  apply <| string " km/s for "
+  let time = apply integer
+  apply <| string " seconds, but then must rest for "
+  let rest = apply integer
+  apply <| string " seconds."
+  return dist:time:rest:0:0
+}
+
+func step n dist:time:rest:pos:score
+  if n % (time + rest) < time =
+    dist:time:rest:pos + dist:score
+func step n racer = racer
+
+func score racers =
+  let dist = racers
+    |> array::map (fn _:_:_:pos:_. pos)
+    |> array::fold max 0,
+  array::map (fn d:t:r:p:s. d:t:r:p:if p == dist then s + 1 else s) racers
+
+func race 2503 racers = racers
+func race n racers =
+  racers
+  |> array::map (step n)
+  |> score
+  |> race (n + 1)
+
+proc main!() {
+  let individual = readlines
+    |> it::map (parse reindeer)
+    |> array::collect
+    |> race 0
+    |> array::map (fn _:_:_:_:s. s)
+    |> array::fold max 0
+    |> dbg
+}
