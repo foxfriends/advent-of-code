@@ -1,0 +1,26 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:iterator" as it
+import "trilogy:array" as array
+import "trilogy:parsec" use parse, integer
+
+proc main!() {
+  let containers = readlines
+    |> it::map (parse integer)
+    |> array::collect
+  let mut combinations = {| 0 => 1 |}
+  for container in containers {
+    let new_combinations = {| ..combinations |}
+    for capacity:count in combinations {
+      let total = capacity + container
+      if total > 150 { continue unit }
+      if is ^total:_ in new_combinations {
+        new_combinations.total += count
+      } else {
+        new_combinations.total = count
+      }
+    }
+    combinations = new_combinations
+  }
+  dbg!(combinations.150)
+}

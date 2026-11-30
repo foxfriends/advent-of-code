@@ -1,0 +1,38 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:iterator" as it
+import "trilogy:array" as array
+import "trilogy:tuple" use left
+import "trilogy:compare" use min
+import "trilogy:parsec" use parse, integer
+
+proc main!() {
+  let containers = readlines
+    |> it::map (parse integer)
+    |> array::collect
+  let mut combinations = {| 0 => {| 0 => 1 |} |}
+  for container in containers {
+    let new_combinations = {| k => {| ..v |} for k:v in combinations |}
+    for capacity:combos in combinations {
+      let total = capacity + container
+      if total > 150 { continue unit }
+      for qty:count in combos {
+        let new_qty = qty + 1
+        if is not ^total:_ in new_combinations {
+          new_combinations.total = {| |}
+        }
+        if is ^new_qty:_ in new_combinations.total {
+          new_combinations.total.new_qty += count
+        } else {
+          new_combinations.total.new_qty = count
+        }
+      }
+    }
+    combinations = new_combinations
+  }
+  it::from combinations.150
+    |> it::map left
+    |> it::fold min 150
+    |> (.) combinations.150
+    |> dbg
+}
