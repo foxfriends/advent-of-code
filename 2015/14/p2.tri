@@ -36,7 +36,7 @@ func race n racers =
   |> race (n + 1)
 
 proc main!() {
-  let individual = readlines
+  readlines
     |> it::map (parse reindeer)
     |> array::collect
     |> race 0

@@ -24,7 +24,7 @@ func race total dist:time:rest =
   periods * (dist * time) + dist * min remaining time
 
 proc main!() {
-  let individual = readlines
+  readlines
     |> it::map (parse reindeer)
     |> it::map (race 2503)
     |> it::fold max 0
