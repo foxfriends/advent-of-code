@@ -1,0 +1,39 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:iterator" as it
+import "trilogy:tuple" use left
+import "trilogy:parsec" use parse, apply, integer, string, choice, word, sep_by
+
+proc property!() {
+  let prop = apply word
+  apply <| string ": "
+  let val = apply integer
+  return prop:val
+}
+
+proc sue!() {
+  apply <| string "Sue "
+  let n = apply integer
+  apply <| string ": "
+  return n:{| prop => val for prop:val in apply <| sep_by (string ", ") property |}
+}
+
+func check prop cmp _:s = with cmp s.prop { when 'mia cancel true }
+
+proc main!() {
+  readlines
+    |> it::map (parse sue)
+    |> it::filter (check "children" ((==) 3))
+    |> it::filter (check "cats" ((<) 7))
+    |> it::filter (check "samoyeds" ((==) 2))
+    |> it::filter (check "pomeranians" ((>) 3))
+    |> it::filter (check "akitas" ((==) 0))
+    |> it::filter (check "vizslas" ((==) 0))
+    |> it::filter (check "goldfish" ((>) 5))
+    |> it::filter (check "trees" ((<) 3))
+    |> it::filter (check "cars" ((==) 2))
+    |> it::filter (check "perfumes" ((==) 1))
+    |> it::map left
+    |> it::find (fn _. true)
+    |> dbg
+}
