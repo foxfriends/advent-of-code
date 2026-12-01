@@ -1,0 +1,24 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:parsec" use parse, integer
+import "trilogy:record" as record
+import "trilogy:tuple" use map_right, right, left
+import "trilogy:array" as array
+import "trilogy:core" use length
+import "trilogy:compare" use asc
+import "trilogy:iterator" as it
+
+proc main!() {
+  readlines
+    |> it::map (parse integer)
+    |> record::group_by (fn x.x)
+    |> it::from
+    |> it::map (map_right length)
+    |> array::collect
+    |> array::sort_by (asc right)
+    |> it::from
+    |> it::map left
+    |> it::take 3
+    |> it::fold (*) 1
+    |> dbg
+}

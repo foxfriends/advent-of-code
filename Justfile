@@ -2,7 +2,7 @@ set dotenv-load
 set quiet
 set shell := ["fish", "-c"]
 
-env_year := env_var_or_default("YEAR", "2024")
+env_year := env_var_or_default("YEAR", "2026")
 session := env_var("SESSION")
 
 relative := trim_start_match(invocation_dir(), justfile_dir())
@@ -20,7 +20,7 @@ p2 input="input": (part "p2" current_day current_year input)
 compile part: (_compile current_year current_day part)
 run part input="input": (_run current_year current_day part input)
 
-all: (year "2020") (year "2021") (year "2022") (year "2023") (year "2024")
+all: (year "2020") (year "2021") (year "2022") (year "2023") (year "2024") (year "2025") (year "2026")
 year year=current_year: (day "1" year) (day "2" year) (day "3" year) (day "4" year) (day "5" year) (day "6" year) (day "7" year) (day "8" year) (day "9" year) (day "10" year) (day "11" year) (day "12" year) (day "13" year) (day "14" year) (day "15" year) (day "16" year) (day "17" year) (day "18" year) (day "19" year) (day "20" year) (day "21" year) (day "22" year) (day "23" year) (day "24" year) (day "25" year)
 day day=current_day year=current_year: (part "p1" day year) (part "p2" day year)
 part part day=current_day year=current_year input="input": (get day year) (_compile year day part) && (_run year day part input)
