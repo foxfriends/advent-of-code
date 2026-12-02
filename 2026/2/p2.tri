@@ -1,0 +1,25 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readline
+import "trilogy:string" use chomp
+import "trilogy:record" as record
+import "trilogy:iterator" as it
+
+proc main!() {
+  let available = readline!()
+    |> chomp
+    |> it::from
+    |> record::group_by (fn x.x)
+  let cycle = "roygbv"
+  let prio = "rvbgyo"
+  let mut pos = 0
+  let mut ind = 0
+  for ch in prio and ^ch:chs in available and i in chs {
+    ind = (ind + 1) % 6
+    pos += 1
+    while cycle.ind != ch {
+      ind = (ind + 1) % 6
+      pos += 1
+    }
+  }
+  dbg!(pos)
+}
