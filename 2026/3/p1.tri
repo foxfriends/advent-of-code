@@ -1,0 +1,25 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:string" use chomp
+import "trilogy:iterator" as it
+import "trilogy:tuple" use right, left
+import "trilogy:array" as array
+
+proc main!() {
+  let trees = readlines
+    |> it::map (
+      chomp
+      >> it::from
+      >> it::enumerate
+      >> it::filter (right >> (==) '#')
+      >> it::map left
+      >> array::collect
+    )
+    |> array::collect
+  it::from trees
+    |> it::enumerate
+    |> it::flat_map (fn i:row. it::choose 2 row |> it::map ((:) i))
+    |> it::filter (fn i:[a, b]. with is ^a in trees.(i + b - a) and ^b in trees.(i + b - a) { when 'mia cancel false })
+    |> it::count
+    |> dbg
+}
