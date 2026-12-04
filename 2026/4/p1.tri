@@ -1,0 +1,27 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:string" use chomp
+import "trilogy:iterator" as it
+import "trilogy:core" use length
+
+func merge [] ys = ys
+func merge ['?', ..xs] [] = [[||], ..merge xs []]
+func merge ['?', ..xs] [y, ..ys] = [y, ..merge xs ys]
+func merge [x, ..xs] [] = [[| x |], ..merge xs []]
+func merge [x, ..xs] [y, ..ys] = [[| ..y, x |], ..merge xs ys]
+
+func answer str = it::range 1 (length str)
+  |> it::find (fn n. it::from str
+    |> it::chunks n
+    |> it::fold merge []
+    |> it::from
+    |> it::all (fn set. length set <= 1)
+  )
+
+proc main!() {
+  readlines
+  |> it::map chomp
+  |> it::map answer
+  |> it::fold (+) 0
+  |> dbg
+}
