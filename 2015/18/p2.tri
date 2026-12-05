@@ -1,0 +1,44 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:string" use chomp
+import "trilogy:iterator" as it
+import "trilogy:bits" as bits
+import "trilogy:array" as array
+import "trilogy:core" use repeat
+
+slot base = 0bb111 <~~ 97
+slot stuck = 0bb1 | (0bb1 ~~> 99)
+
+func broken [a, ..ok, b] = [a | stuck, ..ok, b | stuck]
+func life lines = lines
+  |> it::from
+  |> it::enumerate
+  |> it::map (fn i:line. line
+    |> it::from
+    |> it::enumerate
+    |> it::map (fn j:bit.
+      let window = base ~> j - 1,
+      let neighbours =
+        with bits::pop_count (window & lines.(i - 1))
+          + bits::pop_count (window & lines.i)
+          + bits::pop_count (window & lines.(i + 1))
+        { when 'mia resume 0bb },
+      if bit then neighbours == 3 || neighbours == 4 else neighbours == 3
+    )
+    |> bits::collect
+  )
+  |> array::collect
+
+
+proc main!() {
+  let input = readlines
+    |> it::map chomp
+    |> it::map (it::from >> it::map ((==) '#') >> bits::collect)
+    |> array::collect
+
+  repeat 100 (broken << life) input
+  |> it::from
+  |> it::map bits::pop_count
+  |> it::sum
+  |> dbg
+}
