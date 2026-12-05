@@ -1,0 +1,52 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readline
+import "trilogy:array" use append, drop, map
+import "trilogy:parsec" use parse, apply, any, string, char, integer, choice, sep_by
+import "trilogy:number" use to_digits_base, from_digits_base
+import "trilogy:core" use length, repeat
+import "trilogy:iterator" as it
+
+proc conv!() {
+  let from = apply integer
+  apply <| string "->"
+  let to = apply integer
+  return to_digits_base 10
+    >> map (fn n. if n == from then to else n)
+    >> from_digits_base 10
+}
+
+proc div!() {
+  apply <| char '/'
+  let n = apply integer
+  return fn x. x // n
+}
+
+proc mul!() {
+  apply <| char '*'
+  let n = apply integer
+  return (*) n
+}
+
+proc button!() {
+  apply <| char '['
+  let op = apply <| choice [string "oct", string "bksp", conv, integer, mul, div]
+  apply <| char ']'
+  match op {
+    case "oct" then to_digits_base 8 >> from_digits_base 10
+    case "bksp" then to_digits_base 10 >> drop 1 >> from_digits_base 10
+    case typeof 'number then to_digits_base 10 >> append op >> from_digits_base 10
+    case typeof 'callable then op
+  }
+}
+
+func ap fns vals = [| f v for f in fns and v in vals |]
+
+proc main!() {
+  let buttons = parse (sep_by (char ' ') button) readline!()
+
+  [| 0 |]
+  |> repeat 3 (ap [fn x.x, ..buttons])
+  |> it::from
+  |> it::sum
+  |> dbg
+}
