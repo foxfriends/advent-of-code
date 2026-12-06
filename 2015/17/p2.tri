@@ -5,6 +5,7 @@ import "trilogy:array" as array
 import "trilogy:tuple" use left
 import "trilogy:compare" use min
 import "trilogy:parsec" use parse, integer
+import "trilogy:core" use contains_key
 
 proc main!() {
   let containers = readlines
@@ -18,10 +19,10 @@ proc main!() {
       if total > 150 { continue unit }
       for qty:count in combos {
         let new_qty = qty + 1
-        if is not ^total:_ in new_combinations {
+        if !(contains_key total new_combinations) {
           new_combinations.total = {| |}
         }
-        if is ^new_qty:_ in new_combinations.total {
+        if contains_key new_qty new_combinations.total {
           new_combinations.total.new_qty += count
         } else {
           new_combinations.total.new_qty = count
