@@ -1,0 +1,87 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines, println
+import "trilogy:iterator" as it
+import "trilogy:record" as record
+import "trilogy:tuple" use left
+import "trilogy:array" use filter, sort_by
+import "trilogy:compare" use desc
+import "trilogy:parsec" use parse, apply, integer, sep_by, char
+import "trilogy:core" use length, delete_member, push, contains_key
+
+proc connection!() {
+  let from = apply integer
+  apply <| char '-'
+  let to = apply <| sep_by (char ',') integer
+  return from:to
+}
+
+proc main!() {
+  let wires = readlines
+    |> it::map (parse connection)
+    |> it::flat_map (fn l:rs. it::from [..[l:r for r in rs], ..[r:l for r in rs]])
+    |> record::group_by left
+    |> (fn rec. {| l => [r for _:r in rs] for l:rs in rec |})
+
+  for corner:[top, left] in wires or corner:[left, top] in wires {
+    let mut placed = [| corner, top |]
+    let mut pos = top
+    let mut exclude = left
+    let grid = [[corner, top], [left]]
+    let mut one = unit
+    let mut two = unit
+    let mut three = unit
+    let mut goal = unit
+    let mut i = 0
+    while i <= 40 {
+      let target = if i == 40 then 1 else 2
+      while length (grid.i) < 41 {
+        let t = if length (grid.i) == 40 then target - 1 else target
+        let neighbour = wires.pos
+          |> filter (fn neighbour. neighbour != exclude)
+          |> sort_by (desc (fn neighbour. length (wires.neighbour)))
+          |> it::from
+          |> it::filter (fn neighbour. !(contains_key neighbour placed))
+          |> it::find (fn neighbour. length [w for w in wires.neighbour and is !(contains_key w placed)] == t)
+        match neighbour {
+          case 1 {
+            one = i:length grid.i
+          }
+          case 2 {
+            two = i:length grid.i
+          }
+          case 3 {
+            three = i:length grid.i
+          }
+          case 2026 {
+            goal = i:length grid.i
+          }
+        }
+        push!(grid.i, neighbour)
+        push!(placed, neighbour)
+        pos = neighbour
+      }
+      i += 1
+      if i <= 40 {
+        pos = grid.i.0
+        push!(placed, pos)
+        exclude = unit
+      }
+      if i <= 39 {
+        let [edge] = [w for w in wires.pos and is !(contains_key w placed) and is length wires.w <= 3]
+        push!(grid, [edge])
+        exclude = edge
+      }
+    }
+
+    let dx = 47 - one.'left
+    let dy = 30 - one.'right
+    if
+      two.'left + dx == 29
+      && two.'right + dy == 59
+      && three.'left + dx == 56
+      && three.'right + dy == 35 {
+      println!("${goal.'left + dx},${goal.'right + dy}")
+      exit 0
+    }
+  }
+}

@@ -1,0 +1,48 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:iterator" as it
+import "trilogy:record" as record
+import "trilogy:tuple" use left
+import "trilogy:parsec" use parse, apply, integer, sep_by, char
+import "trilogy:core" use length, delete_member, push, contains_key
+
+proc connection!() {
+  let from = apply integer
+  apply <| char '-'
+  let to = apply <| sep_by (char ',') integer
+  return from:to
+}
+
+proc main!() {
+  let wires = readlines
+    |> it::map (parse connection)
+    |> it::flat_map (fn l:rs. it::from [..[l:r for r in rs], ..[r:l for r in rs]])
+    |> record::group_by left
+    |> (fn rec. {| l => [r for _:r in rs] for l:rs in rec |})
+
+  let corner:[top, left] in wires
+  let mut placed = [| corner, top |]
+  let mut pos = top
+  let mut exclude = left
+  let grid = [[corner, top], [left]]
+  let mut i = 0
+  while length grid <= 21 || length (grid.20) < 21 {
+    while length (grid.i) != 21 {
+      let neighbour = wires.pos
+        |> it::from
+        |> it::filter (fn neighbour. neighbour != exclude && !(contains_key neighbour placed))
+        |> it::find (fn neighbour. length [w for w in wires.neighbour and is !(contains_key w placed)] == 2)
+      push!(grid.i, neighbour)
+      push!(placed, neighbour)
+      pos = neighbour
+    }
+    i += 1
+    pos = grid.i.0
+    let [edge] = [w for w in wires.pos and is !(contains_key w placed) and is length wires.w == 3]
+    push!(placed, pos)
+    push!(grid, [edge])
+    exclude = edge
+  }
+  dbg!(grid . 20 . 20)
+  exit 0
+}
