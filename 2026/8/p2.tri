@@ -1,0 +1,28 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readall, println
+import "trilogy:parsec" use parse, apply, word, integer, string
+import "trilogy:string" use length, slice, skip, reverse
+
+proc spec!() {
+  apply <| string "Seed: "
+  let seed = apply word
+  apply <| string "\nPassword start: "
+  let start = apply integer
+  apply <| string "\nPassword length: "
+  let len = apply integer
+  return seed:start:len
+}
+
+func extend target n str if length str >= target - n = n:str
+func extend target n str =
+  slice 0 n str
+  |> reverse
+  |> ((<>) str)
+  |> skip 1
+  |> extend target (n + 1)
+
+proc main!() {
+  let seed:start:len = parse spec readall!()
+  let n:extended = extend (start + len + 100000000000000) 1 seed
+  println <| slice (start - n) (start - n + len) extended
+}
