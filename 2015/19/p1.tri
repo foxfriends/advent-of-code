@@ -1,0 +1,50 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readall
+import "trilogy:string" as str
+import "trilogy:set" as set
+import "trilogy:core" use length
+import "trilogy:array" use prepend
+import "trilogy:iterator" as it
+import "trilogy:parsec" use parse, apply, char_of, many, end_by, char, string, choice
+
+proc atom!() {
+  let ch = apply <| char_of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  let rest = str::join "" <| apply <| many <| char_of "abcdefghijklmnopqrstuvwxyz"
+  return "${ch}${rest}"
+}
+
+proc replacement!() {
+  let from = apply <| choice [char 'e', atom]
+  apply <| string " => "
+  let to = apply <| many atom
+  from:to
+}
+
+proc spec!() {
+  let replacements = apply <| end_by (char '\n') replacement
+  apply <| char '\n'
+  let molecule = apply <| many atom
+  apply <| char '\n'
+  return replacements:molecule
+}
+
+func try_all _ _ [] = do() {}
+func try_all from to [from, ..rest] = do() {
+  yield 'next([..to, ..rest])
+  try_all from to rest
+  |> it::map (prepend from)
+  |> it::run
+}
+func try_all from to [other, ..rest] = try_all from to rest |> it::map (prepend other)
+
+proc main!() {
+  let replacements:molecule = parse spec readall!()
+
+  replacements
+  |> it::from
+  |> it::flat_map (fn from:to. try_all from to molecule)
+  |> it::map (str::join "")
+  |> set::collect
+  |> length
+  |> dbg
+}

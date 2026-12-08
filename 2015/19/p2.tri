@@ -1,0 +1,58 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readall
+import "trilogy:string" as str
+import "trilogy:set" as set use union
+import "trilogy:core" use length, contains_key
+import "trilogy:array" as array
+import "trilogy:iterator" as it
+import "trilogy:tuple" use right
+import "trilogy:compare" use desc
+import "trilogy:parsec" as p use parse, apply, char_of, many, end_by, char, string, choice, atomic
+
+proc atom!() {
+  let ch = apply <| char_of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  let rest = str::join "" <| apply <| many <| char_of "abcdefghijklmnopqrstuvwxyz"
+  return "${ch}${rest}"
+}
+
+proc replacement!() {
+  let from = apply <| choice [string "e", atom]
+  apply <| string " => "
+  let to = apply <| many atom
+  from:to
+}
+
+func seq_map_lazy _ [] = do() 0
+func seq_map_lazy f [parser, ..rest] = atomic do () {
+  let p = apply <| f parser
+  let ps = apply <| seq_map_lazy f rest
+  return p + ps
+}
+
+func make_parser _ 0 _ = yield 'reject("maximum depth reached")
+func make_parser replacements depth source =
+  replacements
+  |> it::from
+  |> it::filter (fn from:_. from == source)
+  |> it::map right
+  |> it::map (seq_map_lazy <| p::map ((+) 1) << make_parser replacements (depth - 1))
+  |> array::collect
+  |> array::prepend (p::map (fn _. 0) <| char source)
+  |> choice
+
+proc spec!() {
+  let replacements = replacement
+    |> end_by (char '\n')
+    |> apply
+    |> array::sort_by (desc (length << right))
+  apply <| char '\n'
+  let molecule_atoms = apply <| many atom
+  let molecule_parser = make_parser replacements 20 "e"
+  let molecule = 1 + parse molecule_parser molecule_atoms
+  apply <| char '\n'
+  return molecule
+}
+
+proc main!() {
+  parse spec readall!() |> dbg
+}
