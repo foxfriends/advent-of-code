@@ -1,0 +1,61 @@
+import "trilogy:io" use readlines, println
+import "trilogy:parsec" use parse, apply, char, integer, string, word, choice, option
+import "trilogy:iterator" as it
+import "trilogy:record" as record
+
+proc absolute!() {
+  let x = apply integer
+  apply <| char ','
+  let y = apply integer
+  return 'absolute(x:y)
+}
+
+proc relative!() {
+  apply <| option (char '+')
+  let x = apply integer
+  apply <| char ','
+  apply <| option (char '+')
+  let y = apply integer
+  apply <| string " from "
+  let target = apply word
+  return 'relative(x:y:target)
+}
+
+proc between!() {
+  let a = apply word
+  apply <| string " and "
+  let b = apply word
+  return 'between(a:b)
+}
+
+proc location!() {
+  let name = apply word
+  apply <| string " is "
+  let op = apply <| choice [string "between ", string "at ", string ""]
+  let position = apply match op {
+    case "between " then between
+    case "at " then absolute
+    case "" then relative
+  }
+  return name:position
+}
+
+func resolve directions pos = match directions.pos {
+  case 'absolute(x:y) then x:y
+  case 'relative(x:y:target) then
+    let ax:ay = resolve directions target,
+    (ax+x:ay+y)
+  case 'between(a:b) then
+    let ax:ay = resolve directions a,
+    let bx:by = resolve directions b,
+    ((ax + bx) / 2) : ((ay + by) / 2)
+  else yield 'unreadable
+}
+
+proc main!() {
+  let directions = readlines
+    |> it::map (parse location)
+    |> record::collect
+  let x:y = resolve directions "SHOVEL"
+  println!("${x},${y}")
+}
