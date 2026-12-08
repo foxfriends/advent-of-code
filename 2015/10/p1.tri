@@ -1,9 +1,10 @@
 import "trilogy:debug" use dbg
 import "trilogy:io" use readline
+import "trilogy:array" use push
 import "trilogy:string" as str
 import "trilogy:core" use repeat, length
 
-func look_and_say s = look 1 s
+func look_and_say s = string::join "" <| look 1 s
 func look n [c, c, ..rest] = look (n + 1) [c, ..rest]
 func look n [c] = say n c
 func look n [c, ..rest] = [..say n c, ..look 1 rest]
@@ -11,10 +12,34 @@ func look n [c, ..rest] = [..say n c, ..look 1 rest]
 func say n c = [..str::chars "${n}", c]
 
 proc main!() {
-  readline!()
-    |> str::chomp
-    |> str::chars
-    |> repeat 40 look_and_say
-    |> length
-    |> dbg
+  let input = readline!() |> str::chomp
+
+  let cache = {| input => [] |}
+
+  while i < 40 {
+    let expanded = look_and_say active
+    for prefix:_ in cache ^prefix <> suffix = ^expanded {
+      let split = [prefix:0, suffix:0]
+      cache.active = [split]
+      active = suffix
+      break
+    }
+
+    for prefix:_ in cache ^prefix <> suffix = ^active {
+      prefixes = [..prefixes, prefix:0]
+      active = suffix
+      break
+    }
+
+    i += 1
+  }
+  dbg!(cache.input.40)
 }
+
+# 1113122113
+# 311311222113
+# 13211321322113
+# 1113122113121113222113
+# 31131122211311123113322113
+# 132113213221133112132123222113
+# 11131221131211132221232112111312111213322113

@@ -68,7 +68,7 @@ _run year day part input="input":
     if test -n "$fn" -a -x "$fn"
         time "./$fn" < {{input}}
     else if test -f {{part}}.pl
-        time swipl -s "$fn" -g main,halt < {{input}}
+        time swipl --stack_limit=4G -s "$fn" -g main,halt < {{input}}
     else if test -f {{part}}.tri
         time trilogy run {{part}}.tri < {{input}}
     else if test -f {{part}}.py
