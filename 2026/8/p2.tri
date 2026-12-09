@@ -1,7 +1,8 @@
-import "trilogy:debug" use dbg
 import "trilogy:io" use readall, println
+import "trilogy:core" use between
 import "trilogy:parsec" use parse, apply, word, integer, string
-import "trilogy:string" use length, slice, skip, reverse
+import "trilogy:string" use join
+import "trilogy:number" use floor, ceil
 
 proc spec!() {
   apply <| string "Seed: "
@@ -13,16 +14,33 @@ proc spec!() {
   return seed:start:len
 }
 
-func extend target n str if length str >= target - n = n:str
-func extend target n str =
-  slice 0 n str
-  |> reverse
-  |> ((<>) str)
-  |> skip 1
-  |> extend target (n + 1)
+func len_after n = 8 + n * (n + 1) / 2
+# func len_after n = 5 + n * (n + 1) / 2
+
+func bisect n n n _ = n
+func bisect lo hi n f =
+  if f n
+    then if !(f <| n - 1)
+      then n
+      else bisect lo (n - 1) (floor <| n - (n - lo) / 2) f
+    else bisect (n + 1) hi (ceil <| n + (hi - n) / 2) f
+
+# some heuristic:
+# 󰒠 1 <= i <= 14142136 > 100000000000000 + start + len - length seed
+func locate x =
+  bisect 0 20000000 10000000 (fn n. len_after n >= x)
+
+# func redact pos if pos <= 5 = pos
+func redact pos if pos <= 8 = pos
+func redact pos =
+  let round_added = locate pos,
+  let rem = len_after (round_added - 1),
+  let off = pos - rem,
+  let pre = round_added + round_added - off,
+  redact pre
 
 proc main!() {
   let seed:start:len = parse spec readall!()
-  let n:extended = extend (start + len + 100000000000000) 1 seed
-  println <| slice (start - n) (start - n + len) extended
+  let password = join "" [seed.((redact <| i + start + 100000000000000) - 1) for between(0, ^len, i)]
+  println!(password)
 }
