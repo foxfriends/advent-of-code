@@ -1,0 +1,72 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:string" use chomp
+import "trilogy:record" as record
+import "trilogy:array" as array
+import "trilogy:grid" use adjacent, x, y
+import "trilogy:iterator" as it
+
+func on_bot '.' _ = true
+func on_bot ch opt = open_bot opt == open_top ch
+func on_top '.' _ = true
+func on_top ch opt = open_bot ch == open_top opt
+func on_left '.' _ = true
+func on_left ch opt = open_right ch == open_left opt
+func on_right '.' _ = true
+func on_right ch opt = open_right opt == open_left ch
+
+func open_bot ch = ch == '|' || ch == 'F' || ch == '7'
+func open_top ch = ch == '|' || ch == 'L' || ch == 'J'
+func open_left ch = ch == '-' || ch == '7' || ch == 'J'
+func open_right ch = ch == '-' || ch == 'F' || ch == 'L'
+
+func options board pos =
+  ['|', '-', '7', 'F', 'J', 'L']
+  |> it::from
+  |> it::filter (on_bot <| with board.(pos + 1i) { when 'mia cancel '#' })
+  |> it::filter (on_top <| with board.(pos - 1i) { when 'mia cancel '#' })
+  |> it::filter (on_left <| with board.(pos - 1) { when 'mia cancel '#' })
+  |> it::filter (on_right <| with board.(pos + 1) { when 'mia cancel '#' })
+
+func solve pos board if board.pos != '.' = board
+func solve pos board =
+  match array::collect <| options board pos {
+    case [only] then
+      adjacent pos
+        |> it::from
+        |> it::filter (fn p. record::contains_key p board && board.p == '.')
+        |> it::fold solve {| ..board, pos => only |}
+    else board
+  }
+
+func base '|' = 2
+func base '-' = 3
+func base 'F' = 5
+func base '7' = 7
+func base 'L' = 11
+func base 'J' = 13
+func base _ = 0
+
+func factor pos = 1 + 1000 * x pos + y pos
+
+proc main!() {
+  let board = readlines
+    |> it::map chomp
+    |> it::enumerate
+    |> it::flat_map (fn row:str. str
+      |> it::from
+      |> it::enumerate
+      |> it::map (fn col:ch. (col + 1i * row):ch)
+    )
+    |> record::collect
+
+  board
+    |> it::from
+    |> it::filter (fn pos:ch. ch == '.')
+    |> it::map (fn pos:_. pos)
+    |> it::fold solve board
+    |> it::from
+    |> it::map (fn pos:ch. factor pos * base ch)
+    |> it::sum
+    |> dbg;
+}
