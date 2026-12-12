@@ -1,0 +1,112 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readlines
+import "trilogy:parsec" use parse, apply, choice, string, integer, option, eof
+import "trilogy:array" as array
+import "trilogy:compare" use asc, min, max
+import "trilogy:iterator" as it
+
+proc add_first!() {
+  apply <| string "acc + "
+  return 'add(apply integer)
+}
+
+proc add_second!() {
+  let v = apply integer
+  apply <| string " + acc"
+  return 'add(v)
+}
+
+proc sub_first!() {
+  apply <| string "acc - "
+  return 'sub('acc:apply integer)
+}
+
+proc sub_second!() {
+  let v = apply integer
+  apply <| string " - acc"
+  return 'sub(v:'acc)
+}
+
+proc gt!() {
+  apply <| string " if acc > "
+  return 'gt(apply integer)
+}
+
+proc lt!() {
+  apply <| string " if acc < "
+  return 'lt(apply integer)
+}
+
+proc instruction!() {
+  apply <| string "acc = "
+  let bare = apply <| choice [add_first, add_second, sub_first, sub_second]
+  let op = match apply <| choice [lt, gt, string ""] {
+    case 'lt(n) then 'lt(n : bare)
+    case 'gt(n) then 'gt(n : bare)
+    else bare
+  }
+  return op
+}
+
+func merge []                                   = []
+func merge [l1:h1, l2:h2, ..ds] if h1 + 1 >= l2 = merge [l1:h2, ..ds]
+func merge [d, ..ds]                            = [d, ..merge ds]
+
+func keep_lt n lo:hi if hi < n = [lo:hi]
+func keep_lt n lo:_  if lo < n = [lo:n - 1]
+func keep_lt n _ = []
+
+func keep_gt n lo:hi   if lo > n = [lo:hi]
+func keep_gt n lo:hi   if hi > n = [n + 1:hi]
+func keep_gt n lo:hi = []
+
+func uneval 'add(n) l:h =
+  let a = l - n,
+  let b = h - n,
+  min a b:max a b
+func uneval 'sub('acc:n) l:h =
+  let a = l + n,
+  let b = h + n,
+  min a b:max a b
+func uneval 'sub(n:'acc) l:h =
+  let a = n - l,
+  let b = n - h,
+  min a b:max a b
+
+func expand 'gt(n:ins) domains =
+  let applied = domains
+    |> array::map (uneval ins)
+    |> array::flat_map (keep_gt n),
+  let unapplied = domains
+    |> array::flat_map (keep_lt (n + 1)),
+  [..applied, ..unapplied]
+    |> array::sort_by (<)
+    |> merge
+func expand 'lt(n:ins) domains =
+  let applied = domains
+    |> array::map (uneval ins)
+    |> array::flat_map (keep_lt n),
+  let unapplied = domains
+    |> array::flat_map (keep_gt (n - 1)),
+  [..applied, ..unapplied]
+    |> array::sort_by (<)
+    |> merge
+func expand ins domains = domains
+  |> array::map (uneval ins)
+  |> array::sort_by (<)
+  |> merge
+
+proc main!() {
+  let instructions = readlines
+    |> it::map (parse instruction)
+    |> array::collect
+    |> array::reverse
+
+  let domains = [2026:2026]
+  it::from instructions
+  |> it::fold (fn a b. dbg <| expand a b) domains
+  |> it::from
+  |> it::map (fn lo:hi. hi - lo + 1)
+  |> it::sum
+  |> dbg;
+}
