@@ -1,0 +1,56 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readall
+import "trilogy:parsec" use parse, apply, sep_by, sep_end_by, char, char_of, many_1
+import "trilogy:iterator" as it
+import "trilogy:tuple" use left, right
+import "trilogy:set" as set
+import "trilogy:record" as record
+import "trilogy:array" as array
+import "trilogy:grid" as grid
+
+proc puzzle!() {
+  let lines = apply <| sep_end_by (char '\n') <| many_1 <| char_of "@S#."
+  let breaks = lines
+    |> it::from
+    |> it::map (fn row. row
+      |> it::from
+      |> it::enumerate
+      |> it::filter (right >> (==) '#')
+      |> it::map left
+      |> set::collect
+    )
+    |> it::reduce set::intersection
+    |> (fn s. [x for x in s])
+    |> array::sort
+  let maps = it::rangex 0 (array::length breaks - 1)
+    |> it::map (fn i. breaks.i : breaks.(i + 1))
+    |> it::map (fn first:last. array::map (array::slice first (last + 1)) lines)
+    |> array::collect
+  maps
+}
+
+func solve_one puzzle =
+  let map = grid::from puzzle,
+  let start = it::from map |> it::find (fn _:ch. ch == '@') |> left,
+  let goal = it::from map |> it::find (fn _:ch. ch == 'S') |> left,
+  map
+  |> it::from
+  |> it::filter (right >> (!=) '#')
+  |> it::map (fn p:_. p:1)
+  |> record::collect
+  |> fn g. grid::shortest_path_length!(g, start, goal)
+
+func solve puzzles =
+  puzzles
+  |> it::from
+  |> it::map solve_one
+  |> it::reduce (+)
+
+proc main!() {
+  readall!()
+    |> parse (sep_by (char '\n') puzzle)
+    |> it::from
+    |> it::map solve
+    |> it::fold (*) 1
+    |> dbg
+}

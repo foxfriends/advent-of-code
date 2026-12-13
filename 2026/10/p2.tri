@@ -1,0 +1,87 @@
+import "trilogy:debug" use dbg
+import "trilogy:io" use readall
+import "trilogy:parsec" use parse, apply, sep_by, sep_end_by, char, char_of, many_1
+import "trilogy:iterator" as it
+import "trilogy:tuple" use left, right
+import "trilogy:set" as set
+import "trilogy:record" as record
+import "trilogy:array" as array
+import "trilogy:grid" as grid
+import "trilogy:algorithm" use shortest_path_length
+
+proc puzzle!() {
+  let lines = apply <| sep_end_by (char '\n') <| many_1 <| char_of "@S#."
+  let breaks = lines
+    |> it::from
+    |> it::map (fn row. row
+      |> it::from
+      |> it::enumerate
+      |> it::filter (right >> (==) '#')
+      |> it::map left
+      |> set::collect
+    )
+    |> it::reduce set::intersection
+    |> (fn s. [x for x in s])
+    |> array::sort
+  let maps = it::rangex 0 (array::length breaks - 1)
+    |> it::map (fn i. breaks.i : breaks.(i + 1))
+    |> it::map (fn first:last. array::map (array::slice first (last + 1)) lines)
+    |> array::collect
+  maps
+}
+
+func start_state [] = unit
+func start_state [grid, ..grids] = (grid |> it::from |> it::find (fn _:ch. ch == '@') |> left) : start_state grids
+func end_state [] = unit
+func end_state [grid, ..grids] = (grid |> it::from |> it::find (fn _:ch. ch == 'S') |> left) : end_state grids
+
+func to_array unit = []
+func to_array a : rest = [a, ..to_array rest]
+
+func from_array [] = unit
+func from_array [a, ..rest] = a : from_array rest
+
+func shortest_path_all start goal = do(grids) {
+  return with shortest_path_length!(start, goal) {
+    when 'neighbours(state) resume
+      state
+      |> to_array
+      |> it::from
+      |> it::enumerate
+      |> it::map (fn i:current. current
+        |> grid::adjacent
+        |> it::from
+        |> it::map (fn p. if set::contains p (grids.i) then p else current)
+        |> array::collect
+      )
+      |> array::collect
+      |> array::transpose
+      |> array::map (fn s. from_array s:1)
+  }
+}
+
+func solve_all puzzles =
+  puzzles
+  |> it::from
+  |> it::map (
+    it::from
+    >> it::filter (right >> (!=) '#')
+    >> it::map (fn p:_. p)
+    >> set::collect
+  )
+  |> array::collect
+  |> shortest_path_all (start_state puzzles) (end_state puzzles)
+
+func solve puzzles =
+  puzzles
+  |> array::map grid::from
+  |> solve_all
+
+proc main!() {
+  readall!()
+    |> parse (sep_by (char '\n') puzzle)
+    |> it::from
+    |> it::map solve
+    |> it::fold (*) 1
+    |> dbg
+}
