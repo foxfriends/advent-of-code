@@ -1,6 +1,9 @@
 import Data.Foldable (foldlM)
-import Data.Map (Map, fromList, insert, toList, (!), (!?))
-import Data.Maybe (fromMaybe, maybeToList)
+import Data.List (sortOn)
+import Data.Map (Map, fromList, insert, keys, toList, union, (!), (!?))
+import Data.Maybe (fromJust, fromMaybe, isJust, maybeToList)
+import Data.Set (Set)
+import Data.Set qualified as Set
 import Debug.Trace
 
 type Pos = (Int, Int)
@@ -68,70 +71,102 @@ options board (x, y) =
 
 adjacent (x, y) = [(x - 1, y), (x + 1, y), (x, y + 1), (x, y - 1)]
 
-solved board = [] == [p | (p, '.') <- toList board]
+data Path = Loop (Set Pos) | Path (Set Pos)
 
-solve :: Grid -> Pos -> [Grid]
-solve board = maybeToList . solvePartial board
+fromLoop (Loop ps) = ps
+
+path :: Grid -> Heading -> Path
+path = pathFrom Set.empty
+
+pathFrom :: Set Pos -> Grid -> Heading -> Path
+pathFrom initial = path_ Set.empty
   where
-    solvePartial :: Grid -> Pos -> Maybe Grid
-    solvePartial board pos
-      | board ! pos == '.' = placeOnly board pos $ options board pos
-      | otherwise = Just board
-
-    placeOnly :: Grid -> Pos -> [Char] -> Maybe Grid
-    placeOnly board pos [ch] =
-      let updated = insert pos ch board
-       in if isLoop updated (S pos) && not (solved updated)
-            then Nothing
-            else foldlM solvePartial updated [p | p <- adjacent pos, check board p == '.']
-    placeOnly board _ [] = Nothing
-    placeOnly board _ _ = Just board
-
-    isLoop = isLoop_ []
-      where
-        isLoop_ path board heading
-          | at == '.' = False
-          | here `elem` path = True
-          | otherwise = isLoop_ (here : path) board (goNext heading at)
-          where
-            here = hpos heading
-            at = board ! here
-
-answers :: Grid -> [Grid]
-answers board = do
-  initial <- foldlM solve board [p | (p, '.') <- toList board]
-  solveAll initial $ S start
-  where
-    start : _ = [(x, 0) | x <- [0 ..], (board ! (x, 0)) /= '#']
-
-    solveAll :: Grid -> Heading -> [Grid]
-    solveAll board heading
-      | heading == T start && solved board = [board]
-      | heading == T start = []
-      | at == '.' = do
-          opt <- options board here
-          updated <- foldlM solve (insert here opt board) [p | p <- adjacent here, check board p == '.']
-          solveAll updated $ goNext heading opt
-      | otherwise = solveAll board $ goNext heading at
+    path_ path board heading
+      | at == '.' = Path path
+      | here `Set.member` initial = Path path
+      | here `Set.member` path = Loop path
+      | otherwise = path_ (Set.insert here path) board (goNext heading at)
       where
         here = hpos heading
         at = board ! here
 
-value :: Grid -> Int
-value board = sum $ cost <$> toList board
+isSolved board =
+  [] == [p | (p, '.') <- toList board]
+    && (fromLoop $ path board $ S start)
+      == Set.fromList [p | (p, ch) <- toList board, ch /= '#']
   where
-    cost ((x, y), ch) = (1 + 1000 * x + y) * base ch
+    start = head [(x, 0) | x <- [0 ..], (board ! (x, 0)) /= '#']
 
-    base '|' = 2
-    base '-' = 3
-    base 'F' = 5
-    base '7' = 7
-    base 'L' = 11
-    base 'J' = 13
-    base _ = 0
+placeOnly :: Grid -> Pos -> [Char] -> [Grid]
+placeOnly board pos [ch] = [insert pos ch board]
+placeOnly board _ [] = []
+placeOnly board _ _ = [board]
+
+placeEach :: Grid -> Pos -> [Char] -> [Grid]
+placeEach board pos chs = (\ch -> insert pos ch board) <$> chs
+
+solve :: (Grid -> Pos -> [Char] -> [Grid]) -> Grid -> Pos -> [Grid]
+solve place grid pos = solve_ grid pos
+  where
+    solve_ :: Grid -> Pos -> [Grid]
+    solve_ board pos
+      | board ! pos == '.' = do
+          updated <- place board pos $ options board pos
+          if check updated pos == '.'
+            then [board]
+            else foldlM solve_ updated [p | p <- adjacent pos, check board p == '.']
+      | otherwise = [board]
+
+fill board = head $ foldlM (solve placeOnly) board [p | (p, '.') <- toList board]
+
+groups board = foldl collectGroups [] [[p] | (p, '.') <- toList board]
+  where
+    collectGroups [] add = [add]
+    collectGroups (g : gs) add
+      | any (\p -> any (`elem` adjacent p) add) g = collectGroups gs (add ++ g)
+      | otherwise = g : collectGroups gs add
+
+solveGroup :: Grid -> [Pos] -> [Grid]
+solveGroup board group = do
+  solution <- foldlM (solve placeEach) board group
+  return $ fromList $ (\p -> (p, solution ! p)) <$> group
+
+answer :: Grid -> Grid
+answer board = head [sol | sol <- foldlM merge board partials, isSolved sol]
+  where
+    partials :: [[Grid]]
+    partials = sortOn length $ solveGroup board <$> groups board
+
+    merge :: Grid -> [Grid] -> [Grid]
+    merge board parts = do
+      part <- parts
+      let next = union part board
+       in if impossible next (keys part) && not (isSolved next) then [] else return next
+
+    impossible :: Grid -> [Pos] -> Bool
+    impossible = impossibleFrom Set.empty
+
+    impossibleFrom :: Set Pos -> Grid -> [Pos] -> Bool
+    impossibleFrom _ _ [] = False
+    impossibleFrom seen g (p : ps) =
+      case pathFrom seen g (S p) of
+        Path pa -> impossibleFrom pa g ps
+        Loop l -> True
 
 main :: IO ()
-main = getContents >>= print . value . head . answers . fromList . toGrid . lines
+main = getContents >>= print . value . answer . fill . toGrid . lines
   where
-    toGrid :: [[Char]] -> [((Int, Int), Char)]
-    toGrid l = [((x, y), ch) | (y, row) <- zip [0 ..] l, (x, ch) <- zip [0 ..] row]
+    toGrid :: [[Char]] -> Grid
+    toGrid l = fromList [((x, y), ch) | (y, row) <- zip [0 ..] l, (x, ch) <- zip [0 ..] row]
+
+    value :: Grid -> Int
+    value board = sum $ cost <$> toList board
+      where
+        cost ((x, y), ch) = (1 + 1000 * x + y) * base ch
+        base '|' = 2
+        base '-' = 3
+        base 'F' = 5
+        base '7' = 7
+        base 'L' = 11
+        base 'J' = 13
+        base _ = 0
